@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Networking notes · chat-web</title>
+<style>
+
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh}
+button,select,textarea{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button,select,textarea{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);padding:.65rem .9rem}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+button.primary{background:var(--accent);border-color:var(--accent);color:white;font-weight:650}
+h1,p{margin:0}
+textarea{display:block;width:100%;min-height:4.5rem;resize:vertical}
+label,.speaker{display:block;font-weight:700}
+.controls,.model{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem}
+.composer label{margin-bottom:.4rem}
+.composer .controls{justify-content:flex-end;margin-top:.6rem}
+@media(max-width:600px){h1{overflow-wrap:anywhere}}
+
+
+:root{--surface:#fffdf8;--line:#c9c0af;--radius:3px;--accent:#30594a;--focus:#447e65}
+body{background:#f6f2e9;color:#292b25;font:1rem/1.55 system-ui,sans-serif}
+header{border-bottom:1px solid var(--line)}
+.bar{max-width:76rem;margin:auto;padding:1.15rem clamp(1rem,4vw,3rem);display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.brand{font-family:Georgia,serif;font-size:1.35rem;font-weight:bold}
+main{max-width:46rem;margin:auto;padding:clamp(2.5rem,6vw,5rem) 1.25rem 3rem}
+h1{font:normal clamp(2.7rem,7vw,4.8rem)/1 Georgia,serif;letter-spacing:-.045em;margin-bottom:2rem}
+article{display:grid;grid-template-columns:4.5rem 1fr;gap:.85rem;padding:1.15rem 0;border-top:1px solid var(--line)}
+article p:last-child{font:1.27rem/1.48 Georgia,serif}
+.speaker,.model label,.composer label{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}
+.speaker{color:#465f50}
+.actions{border-top:1px solid var(--line);display:flex;justify-content:flex-end;padding:1rem 0}
+.quiz{color:var(--accent);font-weight:650}
+.composer{padding-top:.6rem}
+@media(max-width:460px){article{grid-template-columns:1fr;gap:.3rem}}
+
+</style>
+</head>
+<body>
+
+<header><div class="bar"><span class="brand">chat-web</span><div class="controls"><div class="model"><label for="model">Model</label><select id="model"><option>llama3.2</option><option>qwen2.5</option></select></div><button type="button">New chat</button></div></div></header>
+<main>
+  <h1>Networking notes</h1>
+  <section aria-label="Conversation">
+    <article class="student"><p class="speaker">You</p><p>What’s the difference between a switch and a router?</p></article>
+<article class="reply"><p class="speaker">Model</p><p>A switch forwards frames within a local network using MAC addresses. A router forwards packets between networks using IP addresses.</p></article>
+<article class="student"><p class="speaker">You</p><p>Which one gets a packet from my laptop to a website?</p></article>
+<article class="reply"><p class="speaker">Model</p><p>Your router is the next hop when the destination is outside your local subnet. A switch or access point can help carry the traffic to that router.</p></article>
+  </section>
+  <div class="actions"><button type="button" class="quiz">Generate a quiz</button></div>
+  <section class="composer" aria-label="Compose"><label for="message">Message</label><textarea id="message" placeholder="Ask a follow-up…"></textarea><div class="controls"><button type="button" class="primary">Send</button></div></section>
+</main>
+
+</body>
+</html>

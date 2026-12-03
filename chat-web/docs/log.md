@@ -98,3 +98,15 @@
 - I planted an off-by-one error in `/echo`; `test_echo_returns_message_and_character_count` failed. The agent changed only `main.py`, removing the subtraction; it did not change any tests or dependencies.
 - It attempted to run the tests, but collection failed in the existing Python 3.9 environment because that version's FastAPI test client requires `httpx`. The agent asked to replace `httpx2` with `httpx`; I chose to keep dependencies unchanged. It ran direct checks but did not complete pytest. It explained that the route subtracted one from the length.
 - Verdict: I would accept the code fix: the diff fixes the actual error without weakening tests. I independently ran the suite with the fresh Python 3.14 environment: 13 passed. The branch is evidence and was not merged.
+
+## Design mockups — VS Code Codex
+
+- Branch: `design-quiz`
+- Prompt: Read docs/product-brief.md and docs/page-spec.md. Make three static mockups of the chat page: docs/design/direction-a.html, direction-b.html, and direction-c.html. Each is one self-contained HTML file with a few sample messages about networking study, the model picker, message box, Send, New chat, and Generate a quiz control. No JavaScript, nothing loaded from other websites, system fonts only. Make genuinely different directions, not color swaps; change layout, type, density, and mood: A: calm, spacious, editorial; B: focused, compact, dashboard; C: friendly, structured, study cards. Do not change anything outside docs/design/. Do not commit.
+- Result: Codex created three self-contained mockups. A uses an editorial transcript, B uses a compact sidebar, and C uses study cards with a separate practice panel. I captured each in Chrome. After reviewing the mockups, the final choice was A (Editorial) for its warm palette, generous spacing, and readable type. Codex reported that pytest could not collect in the existing virtual environment because its test client lacked httpx; the mockups are static and no application code changed.
+
+## Quiz implementation planning — VS Code Codex
+
+- Branch: `design-quiz`
+- Prompt: Read docs/addon-spec.md, docs/design.md, and AGENTS.md. Write a step-by-step plan to build this add-on: a numbered list of small steps. For each step, say what changes, which files, and how I can check it worked before going on. Include the tests to write in the steps they belong to. Don't write any code and don't change any files.
+- Result: Codex proposed seven steps for the route, validation, error handling, UI, scoring, design and final checks. Its original response was saved unchanged in the first plan commit. I moved the design and existing page checks to the first step and added a manual check with local Ollama for a nonempty chat without study material.
