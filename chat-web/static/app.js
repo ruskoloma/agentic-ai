@@ -4,6 +4,10 @@ const messages = document.querySelector('#messages');
 const status = document.querySelector('#status');
 const send = document.querySelector('#send');
 const newChat = document.querySelector('#new-chat');
+const generateQuiz = document.querySelector('#generate-quiz');
+const quizStatus = document.querySelector('#quiz-status');
+const quiz = document.querySelector('#quiz');
+const quizHeading = document.querySelector('#quiz-heading');
 const chatHistory = [];
 let pending = false;
 let conversationVersion = 0;
@@ -20,13 +24,65 @@ function showStatus(text, isError = false) {
   status.textContent = text;
 }
 
+function showQuizStatus(text, isError = false) {
+  quizStatus.classList.toggle('error', isError);
+  quizStatus.textContent = text;
+}
+
 function resetChat() {
   conversationVersion++;
   chatHistory.length = 0;
   messages.replaceChildren();
   message.value = '';
   showStatus('');
+  showQuizStatus('');
+  quiz.hidden = true;
+  generateQuiz.disabled = false;
   setPending(false);
+}
+
+async function requestQuiz() {
+  if (generateQuiz.disabled) return;
+  if (!model.value || chatHistory.length === 0) {
+    showQuizStatus('Select a model and complete a chat exchange first.', true);
+    return;
+  }
+
+  const requestVersion = conversationVersion;
+  const body = JSON.stringify({ model: model.value, messages: chatHistory });
+  generateQuiz.disabled = true;
+  quiz.hidden = true;
+  showQuizStatus('Generating a quiz…');
+
+  try {
+    const response = await fetch('/quiz', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+    });
+    const data = await response.json().catch(() => null);
+    if (requestVersion !== conversationVersion) return;
+    if (!response.ok) {
+      showQuizStatus(
+        typeof data?.detail === 'string' ? data.detail : 'Could not generate a quiz. Please try again.',
+        true,
+      );
+      return;
+    }
+    if (!Array.isArray(data?.questions) || data.questions.length !== 5) {
+      showQuizStatus('Received an invalid quiz. Please try again.', true);
+      return;
+    }
+    quizHeading.textContent = `Quiz ready (${data.questions.length} questions)`;
+    quiz.hidden = false;
+    showQuizStatus('Quiz generated.');
+  } catch {
+    if (requestVersion === conversationVersion) {
+      showQuizStatus('Could not generate a quiz. Please try again.', true);
+    }
+  } finally {
+    if (requestVersion === conversationVersion) generateQuiz.disabled = false;
+  }
 }
 
 async function loadModels() {
@@ -110,6 +166,7 @@ async function sendMessage() {
 
 send.addEventListener('click', sendMessage);
 newChat.addEventListener('click', resetChat);
+generateQuiz.addEventListener('click', requestQuiz);
 message.addEventListener('keydown', event => {
   if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
     event.preventDefault();

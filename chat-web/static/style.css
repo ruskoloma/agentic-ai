@@ -104,7 +104,7 @@ button {
   cursor: pointer;
 }
 
-#new-chat:enabled:hover {
+button:enabled:hover {
   text-decoration: underline;
 }
 
@@ -115,6 +115,7 @@ button {
 
 #send:enabled:hover {
   background: var(--accent-hover);
+  text-decoration: none;
 }
 
 :disabled {
@@ -167,12 +168,16 @@ button {
   flex-wrap: wrap;
 }
 
-#status {
+.message-field, #quiz {
+  margin-top: var(--space-16);
+}
+
+.status {
   color: var(--muted);
   overflow-wrap: anywhere;
 }
 
-#status.error {
+.status.error {
   padding: var(--space-8) var(--space-12);
   color: var(--error-text);
   background: var(--error-bg);

@@ -428,3 +428,20 @@ def test_root_serves_chat_page_with_controls(client):
     assert page.elements["status"][1]["role"] == "status"
     assert "Send" in response.text
     assert "New chat" in response.text
+
+
+def test_root_serves_quiz_action_and_hidden_view(client):
+    response = client.get("/")
+
+    assert response.status_code == 200
+    page = PageParser()
+    page.feed(response.text)
+    tag, action = page.elements["generate-quiz"]
+    assert tag == "button"
+    assert action["type"] == "button"
+    assert "Generate a quiz" in response.text
+    assert page.elements["quiz-status"][1]["role"] == "status"
+    tag, view = page.elements["quiz"]
+    assert tag == "section"
+    assert "hidden" in view
+    assert page.elements[view["aria-labelledby"]][0] == "h2"

@@ -130,3 +130,8 @@
 - Branch: addon
 - First prompt: Do step 4 of docs/addon-plan.md, and only step 4. Follow AGENTS.md. Tell me how to check it. Don't commit.
 - I checked: Reviewed and ran 37 fake-Ollama tests covering full responses, invalid JSON and fields, retry recovery and limits, insufficient material, and unavailability. The initial live prompt quizzed a greeting. The replacement prompt and bounded schema produced zero questions for a greeting and five for networking notes in a direct 3B check.
+
+## 2026-12-06 — Final step 5: connect the Generate a quiz action (VS Code Codex)
+- Branch: addon
+- First prompt: Do step 5 of docs/addon-plan.md, and only step 5. Follow AGENTS.md. Tell me how to check it. Don't commit.
+- I checked: Chrome showed the empty and offline errors. Request inspection confirmed exactly one POST with only the completed user and assistant turns, excluding the failed draft. After Ollama restarted, generation succeeded. A second successful response stayed hidden after I pressed New chat during generation. The root-page test and all 38 tests passed.
