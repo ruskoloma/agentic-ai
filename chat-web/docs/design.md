@@ -28,7 +28,7 @@ Use `system-ui, -apple-system, "Segoe UI", sans-serif` for controls and interfac
 
 ## Spacing and shape
 
-Use 4, 8, 12, 16, 24, 32, and 48px spacing. Center chat and quiz content in a column up to 46rem wide. Keep messages in chronological order, separated by thin rules, with a 4.5rem speaker column on wider screens. Use 3px corners for fields, buttons, and feedback boxes.
+Use 4, 8, 12, 16, 24, 32, and 48px spacing. Center chat and quiz content in a column up to 46rem wide. Keep messages in chronological order, separated by thin rules, with a 4.5rem speaker column on wider screens. Use `--radius: 3px` for fields, buttons, and feedback boxes.
 
 ## Components and states
 

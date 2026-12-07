@@ -16,6 +16,10 @@ Python 3, FastAPI, uvicorn.
 - Display user and model messages with `textContent`, never `innerHTML`.
 - Keep each chat focused on one task. When a plan exists, use it to track completed and next steps.
 
+## Design
+- Follow docs/design.md for every style change. Use the documented CSS variables for colors, type, spacing, and radius.
+- Give every new control visible hover, keyboard focus, and disabled states.
+
 ## Testing
 - Tests live in `tests/` and run with `python -m pytest` from the chat-web folder.
 - Fake every call to Ollama; tests must not call the real service.
