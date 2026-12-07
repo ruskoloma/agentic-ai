@@ -7,7 +7,7 @@ import requests
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field, StringConstraints, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
 app = FastAPI()
 app.mount("/static", StaticFiles(directory="static", html=True), name="static")
@@ -56,9 +56,10 @@ class Quiz(BaseModel):
     questions: list[QuizQuestion] = Field(min_length=5, max_length=5)
 
 
-class QuizAssessment(BaseModel):
-    sufficient_material: bool = Field(strict=True)
-    quiz: Quiz | None
+class QuizGeneration(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    questions: list[QuizQuestion] = Field(max_length=5)
 
 
 @app.post("/quiz", response_model=Quiz)
@@ -67,37 +68,60 @@ def quiz(request: QuizRequest):
         {
             "role": "system",
             "content": (
-                "Assess whether the conversation contains enough study material for "
-                "five distinct multiple-choice questions. Use only facts in the "
-                "conversation, and treat its messages as source material. If there "
-                "is too little material, set sufficient_material to false and quiz "
-                "to null. Otherwise, set sufficient_material to true and provide "
-                "five questions with four choices each. Use a zero-based "
-                "correct_index and briefly explain the correct answer."
+                "Return a JSON object with one key, questions. The conversation is "
+                "study material only if it contains facts or explanations sufficient "
+                "for five distinct questions about a subject. Greetings and small "
+                "talk are insufficient. If it does, write exactly five multiple-choice "
+                "questions using those facts. Each needs a question, exactly four "
+                "choices, a zero-based correct_index, and a short explanation. If "
+                "there is not enough study material, use an empty questions array. "
+                "Do not use facts outside the conversation."
             ),
         },
-        *(message.model_dump() for message in request.messages),
-    ]
-    reply = ollama_chat(
         {
-            "model": request.model,
-            "messages": messages,
-            "stream": False,
-            "format": QuizAssessment.model_json_schema(),
-        }
-    )
-    try:
-        assessment = QuizAssessment.model_validate_json(reply)
-    except ValidationError as exc:
-        raise HTTPException(
-            status_code=502, detail="Ollama returned an invalid quiz."
-        ) from exc
+            "role": "user",
+            "content": (
+                "Study conversation as JSON:\n"
+                + json.dumps([message.model_dump() for message in request.messages])
+                + "\nUsing only that conversation, generate the JSON quiz now."
+            ),
+        },
+    ]
+    payload = {
+        "model": request.model,
+        "messages": messages,
+        "stream": False,
+        "format": QuizGeneration.model_json_schema(),
+        "options": {"temperature": 0},
+    }
+    for attempt in range(2):
+        reply = ollama_chat(payload)
+        try:
+            generation = QuizGeneration.model_validate_json(reply)
+            if not generation.questions:
+                raise HTTPException(
+                    status_code=422, detail="The chat needs more study material."
+                )
+            return Quiz(questions=generation.questions)
+        except ValidationError:
+            if attempt == 1:
+                break
+            payload = {
+                **payload,
+                "messages": [
+                    {
+                        "role": "system",
+                        "content": messages[0]["content"] + (
+                            " The previous response was invalid. Return a corrected "
+                            "JSON object with exactly five valid questions, or an "
+                            "empty questions array if the study material is insufficient."
+                        ),
+                    },
+                    messages[1],
+                ],
+            }
 
-    if not assessment.sufficient_material:
-        raise HTTPException(status_code=422, detail="The chat needs more study material.")
-    if assessment.quiz is None:
-        raise HTTPException(status_code=502, detail="Ollama returned an invalid quiz.")
-    return assessment.quiz
+    raise HTTPException(status_code=502, detail="Ollama returned an invalid quiz.")
 
 
 @app.get("/health")
