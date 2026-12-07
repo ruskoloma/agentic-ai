@@ -140,3 +140,8 @@
 - Branch: addon
 - First prompt: Do step 6 of docs/addon-plan.md, and only step 6. Follow AGENTS.md. Tell me how to check it. Don't commit.
 - I checked: Completed five live questions in Chrome with Tab, Shift+Tab, Enter, and Space. All four choices locked after each answer, feedback explained the correct answer, and the score accurately showed 1 out of 5. Return restored focus to Generate a quiz and preserved the model, draft, and transcript. At 390 px there was no sideways scroll, choice height was 48 px, and focus was a solid 3 px outline. Reviewed plain-text rendering. All 38 tests passed.
+
+## 2026-12-06 — Final step 7: verify the whole experience (VS Code Codex)
+- Branch: addon
+- First prompt: Do step 7 of docs/addon-plan.md, and only step 7. Follow AGENTS.md. Tell me how to check it. Don't commit.
+- I checked: 38 tests ran successfully with Ollama stopped. With Ollama on, a greeting-only conversation returned the insufficient-material error and adding actual notes to the same history produced five questions. Chrome's Accessibility Navigation scored 100. Snapshot passed 19 of 19 audits with quiz feedback visible and recorded a score of 100 in its export. Verified the README and added a project rule based on the live model failures.

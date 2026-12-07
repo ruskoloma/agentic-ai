@@ -25,8 +25,10 @@ Help a student check their understanding of study material discussed in the curr
 Accounts, saved quizzes or chats across reloads, document uploads, paid APIs, model fine-tuning, and guaranteeing the factual accuracy of model-generated answers.
 
 ## Done when
-- POST /quiz with a valid model response returns exactly five questions, each with four choices, a valid answer and an explanation; automated tests use a fake Ollama and inspect the request for the selected model, current history and stream=false.
-- Empty history and a model response indicating insufficient study material return a clear error and no quiz; automated tests cover a malformed or invalid response followed by success and two invalid responses followed by a readable error.
-- Existing verification tests pass, and /quiz returns a readable error when Ollama is stopped.
-- A student can generate a quiz, answer five questions one at a time, see immediate feedback and explanations, receive an accurate score, and return to the unchanged chat using keyboard controls.
-- The page follows the design spec, uses no external assets, and scores 95 or higher in both Chrome Lighthouse accessibility modes: Navigation on fresh load and Snapshot with quiz controls visible after using chat.
+
+1. Start Ollama and chat-web using the [README](../README.md). On the chat page, select `llama3.2:3b` and send a message containing networking study notes. After a reply, select **Generate a quiz**. It opens a separate view with question 1 of 5 and four answer choices.
+2. Use Tab and Enter or Space to select an answer. Check that the answer buttons lock, correct or incorrect feedback names or labels the correct answer and gives an explanation, and Next becomes available. Finish all five questions, count the correct answers, and compare the total with the displayed score. Return to chat and check the original messages and model are still present.
+3. Start a new chat. Try generating a quiz before sending anything. Then send a greeting, wait for a reply, and try again. Both show a readable error without opening a quiz. Add the networking notes to the same conversation and retry after the reply. A five-question quiz opens.
+4. While the study conversation is open, stop Ollama and request a quiz. The error explains that Ollama cannot be reached and the chat remains visible. Restart Ollama and retry. The quiz opens without reentering the notes.
+5. Run `python -m pytest` from `chat-web` with Ollama stopped. Tests verify the selected model, ordered history and non-streaming request, a full five-question answer, a single retry on invalid JSON or quiz structure, and an error after two invalid responses.
+6. Check the Editorial design at phone width. The page stays within 390 px and the focused choice has a visible outline. In Chrome Lighthouse, run Accessibility only in Navigation mode on a fresh load and in Snapshot mode after displaying quiz feedback. Both reports meet the 95-point target.
