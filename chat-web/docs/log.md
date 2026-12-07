@@ -135,3 +135,8 @@
 - Branch: addon
 - First prompt: Do step 5 of docs/addon-plan.md, and only step 5. Follow AGENTS.md. Tell me how to check it. Don't commit.
 - I checked: Chrome showed the empty and offline errors. Request inspection confirmed exactly one POST with only the completed user and assistant turns, excluding the failed draft. After Ollama restarted, generation succeeded. A second successful response stayed hidden after I pressed New chat during generation. The root-page test and all 38 tests passed.
+
+## 2026-12-06 — Final step 6: build the one-question quiz and scoring flow (VS Code Codex)
+- Branch: addon
+- First prompt: Do step 6 of docs/addon-plan.md, and only step 6. Follow AGENTS.md. Tell me how to check it. Don't commit.
+- I checked: Completed five live questions in Chrome with Tab, Shift+Tab, Enter, and Space. All four choices locked after each answer, feedback explained the correct answer, and the score accurately showed 1 out of 5. Return restored focus to Generate a quiz and preserved the model, draft, and transcript. At 390 px there was no sideways scroll, choice height was 48 px, and focus was a solid 3 px outline. Reviewed plain-text rendering. All 38 tests passed.

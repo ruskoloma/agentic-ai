@@ -6,9 +6,18 @@ const send = document.querySelector('#send');
 const newChat = document.querySelector('#new-chat');
 const generateQuiz = document.querySelector('#generate-quiz');
 const quizStatus = document.querySelector('#quiz-status');
+const chatView = document.querySelector('#chat-view');
 const quiz = document.querySelector('#quiz');
 const quizHeading = document.querySelector('#quiz-heading');
+const quizProgress = document.querySelector('#quiz-progress');
+const quizChoices = document.querySelector('#quiz-choices');
+const quizFeedback = document.querySelector('#quiz-feedback');
+const quizNext = document.querySelector('#quiz-next');
+const quizReturn = document.querySelector('#quiz-return');
 const chatHistory = [];
+let quizQuestions = [];
+let questionIndex = 0;
+let score = 0;
 let pending = false;
 let conversationVersion = 0;
 
@@ -39,6 +48,52 @@ function resetChat() {
   quiz.hidden = true;
   generateQuiz.disabled = false;
   setPending(false);
+}
+
+function renderQuestion() {
+  quizChoices.replaceChildren();
+  quizFeedback.textContent = '';
+  quizFeedback.className = '';
+  quizNext.hidden = true;
+  const question = quizQuestions[questionIndex];
+  if (question) {
+    quizProgress.textContent = `Question ${questionIndex + 1} of ${quizQuestions.length}`;
+    quizHeading.textContent = question.question;
+    question.choices.forEach((choice, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = choice;
+      button.addEventListener('click', () => selectAnswer(question, index, button));
+      quizChoices.append(button);
+    });
+  } else {
+    quizProgress.textContent = 'Quiz complete';
+    quizHeading.textContent = `Score: ${score} out of ${quizQuestions.length}`;
+  }
+  quizHeading.focus();
+}
+
+function selectAnswer(question, index, selected) {
+  if (selected.disabled) return;
+  const isCorrect = index === question.correct_index;
+  if (isCorrect) score++;
+
+  const correct = quizChoices.children[question.correct_index];
+  correct.classList.add('correct');
+  correct.textContent += ' (Correct answer)';
+  if (!isCorrect) {
+    selected.classList.add('error');
+    selected.textContent += ' (Your answer)';
+  }
+
+  quizNext.textContent = questionIndex + 1 === quizQuestions.length ? 'Show score' : 'Next';
+  quizNext.hidden = false;
+  quizNext.focus();
+  for (const button of quizChoices.children) button.disabled = true;
+  quizFeedback.className = isCorrect ? 'correct' : 'error';
+  quizFeedback.textContent = isCorrect
+    ? `Correct. ${question.explanation}`
+    : `Incorrect. The correct answer is ${question.choices[question.correct_index]}. ${question.explanation}`;
 }
 
 async function requestQuiz() {
@@ -73,9 +128,13 @@ async function requestQuiz() {
       showQuizStatus('Received an invalid quiz. Please try again.', true);
       return;
     }
-    quizHeading.textContent = `Quiz ready (${data.questions.length} questions)`;
+    quizQuestions = data.questions;
+    questionIndex = 0;
+    score = 0;
+    chatView.hidden = true;
     quiz.hidden = false;
-    showQuizStatus('Quiz generated.');
+    showQuizStatus('');
+    renderQuestion();
   } catch {
     if (requestVersion === conversationVersion) {
       showQuizStatus('Could not generate a quiz. Please try again.', true);
@@ -167,6 +226,16 @@ async function sendMessage() {
 send.addEventListener('click', sendMessage);
 newChat.addEventListener('click', resetChat);
 generateQuiz.addEventListener('click', requestQuiz);
+quizNext.addEventListener('click', () => {
+  if (quizNext.hidden) return;
+  questionIndex++;
+  renderQuestion();
+});
+quizReturn.addEventListener('click', () => {
+  quiz.hidden = true;
+  chatView.hidden = false;
+  generateQuiz.focus();
+});
 message.addEventListener('keydown', event => {
   if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
     event.preventDefault();

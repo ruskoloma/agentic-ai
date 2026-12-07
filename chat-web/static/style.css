@@ -10,6 +10,8 @@
   --divider: #c9c0af;
   --control-border: #776f60;
   --focus: #447e65;
+  --correct-bg: #e4f0e7;
+  --correct-text: #205b3c;
   --error-bg: #faeae8;
   --error-text: #891d2c;
   --font-interface: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -108,12 +110,12 @@ button:enabled:hover {
   text-decoration: underline;
 }
 
-#send:enabled {
+#send:enabled, #quiz-next:enabled {
   color: var(--on-accent);
   background: var(--accent);
 }
 
-#send:enabled:hover {
+#send:enabled:hover, #quiz-next:enabled:hover {
   background: var(--accent-hover);
   text-decoration: none;
 }
@@ -168,8 +170,48 @@ button:enabled:hover {
   flex-wrap: wrap;
 }
 
-.message-field, #quiz {
+.message-field {
   margin-top: var(--space-16);
+}
+
+#quiz {
+  overflow-wrap: anywhere;
+}
+
+#quiz-progress {
+  color: var(--muted);
+  font-size: 0.875rem;
+  margin-bottom: var(--space-8);
+}
+
+#quiz-heading {
+  font-family: var(--font-editorial);
+}
+
+#quiz-choices:not(:empty) {
+  display: grid;
+  gap: var(--space-12);
+  margin-block: var(--space-16);
+}
+
+#quiz-choices button {
+  min-height: var(--space-48);
+  text-align: start;
+}
+
+#quiz-feedback:not(:empty) {
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius);
+}
+
+#quiz .correct {
+  color: var(--correct-text);
+  background: var(--correct-bg);
+}
+
+#quiz .error {
+  color: var(--error-text);
+  background: var(--error-bg);
 }
 
 .status {
