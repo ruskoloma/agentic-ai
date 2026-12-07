@@ -110,3 +110,8 @@
 - Branch: `design-quiz`
 - Prompt: Read docs/addon-spec.md, docs/design.md, and AGENTS.md. Write a step-by-step plan to build this add-on: a numbered list of small steps. For each step, say what changes, which files, and how I can check it worked before going on. Include the tests to write in the steps they belong to. Don't write any code and don't change any files.
 - Result: Codex proposed seven steps for the route, validation, error handling, UI, scoring, design and final checks. Its original response was saved unchanged in the first plan commit. I moved the design and existing page checks to the first step and added a manual check with local Ollama for a nonempty chat without study material.
+
+## 2026-12-06 — Final step 1: apply the Editorial design (VS Code Codex)
+- Branch: addon
+- First prompt: Do step 1 of docs/addon-plan.md, and only step 1. Follow AGENTS.md. Tell me how to check it. Don't commit.
+- I checked: Chrome showed the 3 px radius and a single-column transcript at 390 px with no horizontal overflow. Verified model selection, button and Enter sends, Shift+Enter, busy state, name recall, keyboard New chat, literal markup, and a readable error with Ollama stopped followed by a successful send after restart. All 13 tests passed.

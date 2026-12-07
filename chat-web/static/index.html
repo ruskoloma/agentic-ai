@@ -21,14 +21,14 @@
       </select>
     </div>
 
-    <section class="conversation" aria-labelledby="conversation-heading" aria-live="polite" aria-relevant="additions text">
+    <section class="conversation" aria-labelledby="conversation-heading">
       <h2 id="conversation-heading">Conversation</h2>
-      <div id="messages"></div>
+      <div id="messages" role="log" aria-labelledby="conversation-heading"></div>
     </section>
 
     <div class="message-field">
       <label for="message">Message</label>
-      <textarea id="message" name="message" rows="4"></textarea>
+      <textarea id="message" name="message" rows="4" placeholder="Type a message"></textarea>
     </div>
     <div class="actions">
       <button type="button" id="send">Send</button>

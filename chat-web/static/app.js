@@ -15,12 +15,17 @@ function setPending(value) {
   model.disabled = value;
 }
 
+function showStatus(text, isError = false) {
+  status.classList.toggle('error', isError);
+  status.textContent = text;
+}
+
 function resetChat() {
   conversationVersion++;
   chatHistory.length = 0;
   messages.replaceChildren();
   message.value = '';
-  status.textContent = '';
+  showStatus('');
   setPending(false);
 }
 
@@ -33,7 +38,7 @@ async function loadModels() {
       throw new Error('Could not load models.');
     }
     if (data.models.length === 0) {
-      status.textContent = 'No models available in Ollama.';
+      showStatus('No models available in Ollama.', true);
       return;
     }
     for (const name of data.models) {
@@ -43,13 +48,23 @@ async function loadModels() {
       model.append(option);
     }
   } catch (error) {
-    status.textContent = 'Could not load models. Check that Ollama is running and reload the page.';
+    showStatus('Could not load models. Check that Ollama is running and reload the page.', true);
   }
 }
 
 function showMessage(role, content) {
-  const line = document.createElement('p');
-  line.textContent = `${role}: ${content}`;
+  const line = document.createElement('div');
+  line.classList.add('message-row', `message-row--${role}`);
+
+  const speaker = document.createElement('p');
+  speaker.className = 'message-speaker';
+  speaker.textContent = role === 'user' ? 'You' : 'Model';
+
+  const body = document.createElement('p');
+  body.className = 'message-content';
+  body.textContent = content;
+
+  line.append(speaker, body);
   messages.append(line);
   return line;
 }
@@ -58,15 +73,15 @@ async function sendMessage() {
   if (pending) return;
   const content = message.value.trim();
   if (!model.value || !content) {
-    status.textContent = 'Select a model and enter a message.';
+    showStatus('Select a model and enter a message.', true);
     return;
   }
 
   const userMessage = { role: 'user', content };
   const requestVersion = conversationVersion;
   setPending(true);
-  status.textContent = 'Waiting for a reply...';
-  const userLine = showMessage('You', content);
+  showStatus('Waiting for a reply...');
+  const userLine = showMessage(userMessage.role, content);
   try {
     const response = await fetch('/chat', {
       method: 'POST',
@@ -81,13 +96,13 @@ async function sendMessage() {
     if (requestVersion !== conversationVersion) return;
     if (typeof data.reply !== 'string') throw new Error('Invalid reply.');
     chatHistory.push(userMessage, { role: 'assistant', content: data.reply });
-    showMessage('Model', data.reply);
+    showMessage('assistant', data.reply);
     message.value = '';
-    status.textContent = '';
+    showStatus('');
   } catch (error) {
     if (requestVersion !== conversationVersion) return;
     userLine.remove();
-    status.textContent = error.message || 'Could not get a reply. Please try again.';
+    showStatus(error.message || 'Could not get a reply. Please try again.', true);
   } finally {
     if (requestVersion === conversationVersion) setPending(false);
   }
