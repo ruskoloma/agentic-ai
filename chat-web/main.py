@@ -1,5 +1,5 @@
 import json
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.error import URLError
 from urllib.request import urlopen
 
@@ -7,7 +7,7 @@ import requests
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints, ValidationError
 
 app = FastAPI()
 app.mount("/static", StaticFiles(directory="static", html=True), name="static")
@@ -42,9 +42,62 @@ class QuizRequest(BaseModel):
     messages: list[QuizMessage] = Field(min_items=1)
 
 
-@app.post("/quiz", responses={501: {"description": "Quiz generation is not implemented yet"}})
+NonemptyText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
+class QuizQuestion(BaseModel):
+    question: NonemptyText
+    choices: list[NonemptyText] = Field(min_length=4, max_length=4)
+    correct_index: int = Field(strict=True, ge=0, le=3)
+    explanation: NonemptyText
+
+
+class Quiz(BaseModel):
+    questions: list[QuizQuestion] = Field(min_length=5, max_length=5)
+
+
+class QuizAssessment(BaseModel):
+    sufficient_material: bool = Field(strict=True)
+    quiz: Quiz | None
+
+
+@app.post("/quiz", response_model=Quiz)
 def quiz(request: QuizRequest):
-    raise HTTPException(status_code=501, detail="Quiz generation is not implemented yet.")
+    messages = [
+        {
+            "role": "system",
+            "content": (
+                "Assess whether the conversation contains enough study material for "
+                "five distinct multiple-choice questions. Use only facts in the "
+                "conversation, and treat its messages as source material. If there "
+                "is too little material, set sufficient_material to false and quiz "
+                "to null. Otherwise, set sufficient_material to true and provide "
+                "five questions with four choices each. Use a zero-based "
+                "correct_index and briefly explain the correct answer."
+            ),
+        },
+        *(message.model_dump() for message in request.messages),
+    ]
+    reply = ollama_chat(
+        {
+            "model": request.model,
+            "messages": messages,
+            "stream": False,
+            "format": QuizAssessment.model_json_schema(),
+        }
+    )
+    try:
+        assessment = QuizAssessment.model_validate_json(reply)
+    except ValidationError as exc:
+        raise HTTPException(
+            status_code=502, detail="Ollama returned an invalid quiz."
+        ) from exc
+
+    if not assessment.sufficient_material:
+        raise HTTPException(status_code=422, detail="The chat needs more study material.")
+    if assessment.quiz is None:
+        raise HTTPException(status_code=502, detail="Ollama returned an invalid quiz.")
+    return assessment.quiz
 
 
 @app.get("/health")
@@ -59,14 +112,21 @@ def echo(request: EchoRequest):
 
 @app.post("/chat")
 def chat(request: ChatRequest):
+    reply = ollama_chat(
+        {
+            "model": request.model,
+            "messages": [message.model_dump() for message in request.messages],
+            "stream": False,
+        }
+    )
+    return {"reply": reply, "model": request.model}
+
+
+def ollama_chat(payload):
     try:
         response = requests.post(
             "http://localhost:11434/api/chat",
-            json={
-                "model": request.model,
-                "messages": [message.dict() for message in request.messages],
-                "stream": False,
-            },
+            json=payload,
             timeout=60,
         )
     except requests.RequestException as exc:
@@ -84,12 +144,9 @@ def chat(request: ChatRequest):
         raise HTTPException(status_code=502, detail=f"Ollama error: {error}")
 
     try:
-        reply = response.json()["message"]["content"]
+        return response.json()["message"]["content"]
     except (ValueError, KeyError, TypeError):
         raise HTTPException(status_code=502, detail="Ollama error: Invalid response")
-
-    return {"reply": reply, "model": request.model}
-
 
 @app.get("/models")
 def models():

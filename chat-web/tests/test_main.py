@@ -188,22 +188,44 @@ def test_chat_returns_503_when_ollama_is_down(client, ollama):
     ollama.post.assert_called_once()
 
 
-def test_quiz_accepts_selected_model_and_ordered_history(client, ollama):
-    response = client.post(
-        "/quiz",
-        json={
-            "model": "qwen2.5:7b",
-            "messages": [
-                {"role": "user", "content": "What is photosynthesis?"},
-                {"role": "assistant", "content": "Plants use light to make sugars."},
-            ],
-        },
-    )
+def test_quiz_generates_questions_from_ordered_history(client, ollama):
+    model = "qwen2.5:7b"
+    messages = [
+        {"role": "user", "content": "What is photosynthesis?"},
+        {"role": "assistant", "content": "Plants use light to make sugars."},
+    ]
+    quiz = {
+        "questions": [
+            {
+                "question": question,
+                "choices": ["Light", "Sugar", "Water", "Oxygen"],
+                "correct_index": correct_index,
+                "explanation": "Plants use light to make sugars.",
+            }
+            for question, correct_index in [
+                ("What powers photosynthesis?", 0),
+                ("What food do plants make?", 1),
+                ("What energy source do plants use to make sugar?", 0),
+                ("What does photosynthesis produce for the plant?", 1),
+                ("What supplies the energy for making plant food?", 0),
+            ]
+        ]
+    }
+    allow_chat(ollama, reply=json.dumps({"sufficient_material": True, "quiz": quiz}))
 
-    assert response.status_code == 501
-    assert response.json() == {"detail": "Quiz generation is not implemented yet."}
-    ollama.post.assert_not_called()
-    ollama.urlopen.assert_not_called()
+    response = client.post("/quiz", json={"model": model, "messages": messages})
+
+    assert response.status_code == 200
+    assert response.json() == quiz
+    ollama.post.assert_called_once()
+    args, kwargs = ollama.post.call_args
+    assert args == ("http://localhost:11434/api/chat",)
+    payload = kwargs["json"]
+    assert payload["model"] == model
+    assert payload["messages"][0]["role"] == "system"
+    assert payload["messages"][1:] == messages
+    assert payload["stream"] is False
+    assert set(payload["format"]["required"]) == {"sufficient_material", "quiz"}
 
 
 @pytest.mark.parametrize(

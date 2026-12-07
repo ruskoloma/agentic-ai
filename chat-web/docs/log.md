@@ -120,3 +120,8 @@
 - Branch: addon
 - First prompt: Do step 2 of docs/addon-plan.md, and only step 2. Follow AGENTS.md. Tell me how to check it. Don't commit.
 - I checked: OpenAPI lists POST /quiz with a required model and ordered messages. Fake tests verify missing and empty history, invalid roles, and that rejected requests never call Ollama. The route returns a temporary 501 for valid input until Step 3. All 18 tests passed.
+
+## 2026-12-06 — Final step 3: generate and validate five questions (VS Code Codex)
+- Branch: addon
+- First prompt: Do step 3 of docs/addon-plan.md, and only step 3. Follow AGENTS.md. Tell me how to check it. Don't commit.
+- I checked: The fake success response matched the complete five-question body and verified the selected model, ordered messages, JSON format, and non-streaming request. All 18 tests passed. The real 3B model returned sufficient_material=true with quiz=null, which the route rejected. Step 4 will address that live result.
