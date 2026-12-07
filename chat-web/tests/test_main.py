@@ -188,6 +188,62 @@ def test_chat_returns_503_when_ollama_is_down(client, ollama):
     ollama.post.assert_called_once()
 
 
+def test_quiz_accepts_selected_model_and_ordered_history(client, ollama):
+    response = client.post(
+        "/quiz",
+        json={
+            "model": "qwen2.5:7b",
+            "messages": [
+                {"role": "user", "content": "What is photosynthesis?"},
+                {"role": "assistant", "content": "Plants use light to make sugars."},
+            ],
+        },
+    )
+
+    assert response.status_code == 501
+    assert response.json() == {"detail": "Quiz generation is not implemented yet."}
+    ollama.post.assert_not_called()
+    ollama.urlopen.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "history", [{}, {"messages": []}], ids=["missing", "empty"]
+)
+def test_quiz_rejects_missing_or_empty_history(client, ollama, history):
+    response = client.post("/quiz", json={"model": "qwen2.5:7b", **history})
+
+    assert response.status_code == 422
+    assert any(
+        error["loc"] == ["body", "messages"] and error["msg"]
+        for error in response.json()["detail"]
+    )
+    ollama.post.assert_not_called()
+    ollama.urlopen.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("payload", "location"),
+    [
+        ({"messages": [{"role": "user", "content": "Hi"}]}, ["model"]),
+        (
+            {"model": "qwen2.5:7b", "messages": [{"role": "system", "content": "Hi"}]},
+            ["messages", 0, "role"],
+        ),
+    ],
+    ids=["missing-model", "system-role"],
+)
+def test_quiz_validates_model_and_message_roles(client, ollama, payload, location):
+    response = client.post("/quiz", json=payload)
+
+    assert response.status_code == 422
+    assert any(
+        error["loc"] == ["body", *location] and error["msg"]
+        for error in response.json()["detail"]
+    )
+    ollama.post.assert_not_called()
+    ollama.urlopen.assert_not_called()
+
+
 class PageParser(HTMLParser):
     def __init__(self):
         super().__init__()

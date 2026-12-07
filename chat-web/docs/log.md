@@ -115,3 +115,8 @@
 - Branch: addon
 - First prompt: Do step 1 of docs/addon-plan.md, and only step 1. Follow AGENTS.md. Tell me how to check it. Don't commit.
 - I checked: Chrome showed the 3 px radius and a single-column transcript at 390 px with no horizontal overflow. Verified model selection, button and Enter sends, Shift+Enter, busy state, name recall, keyboard New chat, literal markup, and a readable error with Ollama stopped followed by a successful send after restart. All 13 tests passed.
+
+## 2026-12-06 — Final step 2: define the quiz request contract (VS Code Codex)
+- Branch: addon
+- First prompt: Do step 2 of docs/addon-plan.md, and only step 2. Follow AGENTS.md. Tell me how to check it. Don't commit.
+- I checked: OpenAPI lists POST /quiz with a required model and ordered messages. Fake tests verify missing and empty history, invalid roles, and that rejected requests never call Ollama. The route returns a temporary 501 for valid input until Step 3. All 18 tests passed.

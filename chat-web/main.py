@@ -32,6 +32,21 @@ class ChatRequest(BaseModel):
     model: str = "llama3.2:3b"
 
 
+class QuizMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str
+
+
+class QuizRequest(BaseModel):
+    model: str = Field(min_length=1)
+    messages: list[QuizMessage] = Field(min_items=1)
+
+
+@app.post("/quiz", responses={501: {"description": "Quiz generation is not implemented yet"}})
+def quiz(request: QuizRequest):
+    raise HTTPException(status_code=501, detail="Quiz generation is not implemented yet.")
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
