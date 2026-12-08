@@ -188,6 +188,255 @@ def test_chat_returns_503_when_ollama_is_down(client, ollama):
     ollama.post.assert_called_once()
 
 
+def test_quiz_generates_questions_from_ordered_history(client, ollama):
+    model = "qwen2.5:7b"
+    messages = [
+        {"role": "user", "content": "What is photosynthesis?"},
+        {"role": "assistant", "content": "Plants use light to make sugars."},
+    ]
+    quiz = {
+        "questions": [
+            {
+                "question": question,
+                "choices": ["Light", "Sugar", "Water", "Oxygen"],
+                "correct_index": correct_index,
+                "explanation": "Plants use light to make sugars.",
+            }
+            for question, correct_index in [
+                ("What powers photosynthesis?", 0),
+                ("What food do plants make?", 1),
+                ("What energy source do plants use to make sugar?", 0),
+                ("What does photosynthesis produce for the plant?", 1),
+                ("What supplies the energy for making plant food?", 0),
+            ]
+        ]
+    }
+    allow_chat(ollama, reply=json.dumps(quiz))
+
+    response = client.post("/quiz", json={"model": model, "messages": messages})
+
+    assert response.status_code == 200
+    assert response.json() == quiz
+    ollama.post.assert_called_once()
+    args, kwargs = ollama.post.call_args
+    assert args == ("http://localhost:11434/api/chat",)
+    payload = kwargs["json"]
+    assert payload["model"] == model
+    assert payload["messages"][0] == {
+        "role": "system",
+        "content": (
+            "Return a JSON object with one key, questions. The conversation is "
+            "study material only if it contains facts or explanations sufficient "
+            "for five distinct questions about a subject. Greetings and small "
+            "talk are insufficient. If there is not enough study material, use an "
+            "empty questions array. Otherwise, write exactly five multiple-choice "
+            "questions. Turn one stated sentence into each question by replacing "
+            "its subject with 'What' and keeping the rest of the fact. Use the "
+            "original subject as the correct choice. For example, given 'Saturn "
+            "has rings made mostly of ice,' ask 'What has rings made mostly of ice?' "
+            "Use four distinct choices of the same kind as the answer, a "
+            "zero-based correct_index, and a short explanation. Before returning "
+            "the quiz, check each question against the notes: exactly one choice "
+            "must answer the question, correct_index must point to that choice, "
+            "and the explanation must use the stated fact to explain why it is "
+            "correct. Do not use facts outside the conversation."
+        ),
+    }
+    transcript, = payload["messages"][1:]
+    assert transcript["role"] == "user"
+    prefix, transcript_json, request_text = transcript["content"].split("\n")
+    assert prefix == "Study conversation as JSON:"
+    assert json.loads(transcript_json) == messages
+    assert request_text == "Using only that conversation, generate the JSON quiz now."
+    assert payload["stream"] is False
+    assert set(payload["format"]["properties"]) == {"questions"}
+    assert payload["format"]["required"] == ["questions"]
+    assert payload["format"]["properties"]["questions"]["maxItems"] == 5
+    assert payload["format"]["additionalProperties"] is False
+    assert payload["options"] == {"temperature": 0}
+
+
+QUIZ_REQUEST = {
+    "model": "qwen2.5:7b",
+    "messages": [{"role": "user", "content": "Plants use light to make sugars."}],
+}
+QUIZ_QUESTION = {
+    "question": "What powers photosynthesis?",
+    "choices": ["Light", "Sugar", "Water", "Oxygen"],
+    "correct_index": 0,
+    "explanation": "Plants use light to make sugars.",
+}
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "{",
+        "{}",
+        '{"questions": null}',
+        '{"questions": [], "extra": true}',
+        json.dumps({"questions": [QUIZ_QUESTION] * 4}),
+        json.dumps({"questions": [QUIZ_QUESTION] * 6}),
+        json.dumps({"questions": [{}] * 5}),
+        *(
+            json.dumps({"questions": [dict(QUIZ_QUESTION, **changes)] * 5})
+            for changes in [
+                {"question": " "},
+                {"choices": ["Light"] * 3},
+                {"choices": ["Light"] * 5},
+                {"choices": ["Light", "Sugar", "Water", " "]},
+                {"correct_index": 4},
+                {"correct_index": "0"},
+                {"explanation": " "},
+            ]
+        ),
+    ],
+)
+def test_quiz_rejects_invalid_generation_after_one_retry(client, ollama, reply):
+    allow_chat(ollama, reply=reply)
+
+    response = client.post("/quiz", json=QUIZ_REQUEST)
+
+    assert response.status_code == 502
+    assert response.json() == {"detail": "Ollama returned an invalid quiz."}
+    assert ollama.post.call_count == 2
+
+
+def test_quiz_recovers_from_invalid_generation(client, ollama):
+    quiz = {"questions": [QUIZ_QUESTION] * 5}
+    ollama.post.side_effect = [
+        Mock(ok=True, json=Mock(return_value={"message": {"content": "{"}})),
+        Mock(ok=True, json=Mock(return_value={"message": {"content": json.dumps(quiz)}})),
+    ]
+
+    response = client.post("/quiz", json=QUIZ_REQUEST)
+
+    assert response.status_code == 200
+    assert response.json() == quiz
+    first_call, second_call = ollama.post.call_args_list
+    first_payload = first_call.kwargs["json"]
+    retry_payload = second_call.kwargs["json"]
+    first_system, first_transcript = first_payload["messages"]
+    retry_system, retry_transcript = retry_payload["messages"]
+    assert retry_transcript == first_transcript
+    assert retry_system["role"] == "system"
+    assert retry_system["content"].removeprefix(first_system["content"]) == (
+        " The previous response was invalid. Return a corrected "
+        "JSON object with exactly five valid questions, or an "
+        "empty questions array if the study material is insufficient."
+    )
+
+
+@pytest.mark.parametrize(
+    "choices",
+    [
+        ["Light", "Sugar", "Water", "Light"],
+        ["Visible light", "Sugar", "Water", "  VISIBLE\t LIGHT  "],
+    ],
+    ids=["exact", "case-and-whitespace"],
+)
+def test_quiz_rejects_duplicate_choices_after_one_retry(client, ollama, choices):
+    question = dict(QUIZ_QUESTION, choices=choices)
+    allow_chat(ollama, reply=json.dumps({"questions": [question] * 5}))
+
+    response = client.post("/quiz", json=QUIZ_REQUEST)
+
+    assert response.status_code == 502
+    assert response.json() == {"detail": "Ollama returned an invalid quiz."}
+    assert ollama.post.call_count == 2
+
+
+def test_quiz_recovers_from_duplicate_choices(client, ollama):
+    quiz = {"questions": [QUIZ_QUESTION] * 5}
+    duplicate = dict(QUIZ_QUESTION, choices=["Light", "Sugar", "Water", " light "])
+    invalid_quiz = {"questions": [duplicate, *quiz["questions"][1:]]}
+    ollama.post.side_effect = [
+        Mock(ok=True, json=Mock(return_value={"message": {"content": json.dumps(reply)}}))
+        for reply in (invalid_quiz, quiz)
+    ]
+
+    response = client.post("/quiz", json=QUIZ_REQUEST)
+
+    assert response.status_code == 200
+    assert response.json() == quiz
+    assert ollama.post.call_count == 2
+
+
+def test_quiz_does_not_retry_insufficient_material(client, ollama):
+    allow_chat(ollama, reply='{"questions": []}')
+
+    response = client.post("/quiz", json=QUIZ_REQUEST)
+
+    assert response.status_code == 422
+    assert response.json() == {"detail": "The chat needs more study material."}
+    ollama.post.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    ("upstream", "status_code", "detail"),
+    [
+        (
+            Mock(ok=False, json=Mock(return_value={"error": "model unavailable"})),
+            502,
+            "Ollama error: model unavailable",
+        ),
+        (
+            Mock(ok=True, json=Mock(return_value={})),
+            502,
+            "Ollama error: Invalid response",
+        ),
+        (requests.ConnectionError(), 503, "Can't reach Ollama. Is it running?"),
+    ],
+    ids=["upstream-error", "invalid-upstream-response", "disconnected"],
+)
+def test_quiz_does_not_retry_ollama_failures(client, ollama, upstream, status_code, detail):
+    ollama.post.side_effect = [upstream]
+
+    response = client.post("/quiz", json=QUIZ_REQUEST)
+
+    assert response.status_code == status_code
+    assert response.json() == {"detail": detail}
+    ollama.post.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "history", [{}, {"messages": []}], ids=["missing", "empty"]
+)
+def test_quiz_rejects_missing_or_empty_history(client, ollama, history):
+    response = client.post("/quiz", json={"model": "qwen2.5:7b", **history})
+
+    assert response.status_code == 422
+    assert any(
+        error["loc"] == ["body", "messages"] and error["msg"]
+        for error in response.json()["detail"]
+    )
+    ollama.post.assert_not_called()
+    ollama.urlopen.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("payload", "location"),
+    [
+        ({"messages": [{"role": "user", "content": "Hi"}]}, ["model"]),
+        (
+            {"model": "qwen2.5:7b", "messages": [{"role": "system", "content": "Hi"}]},
+            ["messages", 0, "role"],
+        ),
+    ],
+    ids=["missing-model", "system-role"],
+)
+def test_quiz_validates_model_and_message_roles(client, ollama, payload, location):
+    response = client.post("/quiz", json=payload)
+
+    assert response.status_code == 422
+    assert any(
+        error["loc"] == ["body", *location] and error["msg"]
+        for error in response.json()["detail"]
+    )
+    ollama.post.assert_not_called()
+    ollama.urlopen.assert_not_called()
+
+
 class PageParser(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -221,3 +470,20 @@ def test_root_serves_chat_page_with_controls(client):
     assert page.elements["status"][1]["role"] == "status"
     assert "Send" in response.text
     assert "New chat" in response.text
+
+
+def test_root_serves_quiz_action_and_hidden_view(client):
+    response = client.get("/")
+
+    assert response.status_code == 200
+    page = PageParser()
+    page.feed(response.text)
+    tag, action = page.elements["generate-quiz"]
+    assert tag == "button"
+    assert action["type"] == "button"
+    assert "Generate a quiz" in response.text
+    assert page.elements["quiz-status"][1]["role"] == "status"
+    tag, view = page.elements["quiz"]
+    assert tag == "section"
+    assert "hidden" in view
+    assert page.elements[view["aria-labelledby"]][0] == "h2"

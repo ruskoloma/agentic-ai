@@ -110,3 +110,45 @@
 - Branch: `design-quiz`
 - Prompt: Read docs/addon-spec.md, docs/design.md, and AGENTS.md. Write a step-by-step plan to build this add-on: a numbered list of small steps. For each step, say what changes, which files, and how I can check it worked before going on. Include the tests to write in the steps they belong to. Don't write any code and don't change any files.
 - Result: Codex proposed seven steps for the route, validation, error handling, UI, scoring, design and final checks. Its original response was saved unchanged in the first plan commit. I moved the design and existing page checks to the first step and added a manual check with local Ollama for a nonempty chat without study material.
+
+## 2026-12-06 — Final step 1: apply the Editorial design (VS Code Codex)
+- Branch: addon
+- First prompt: Do step 1 of docs/addon-plan.md, and only step 1. Follow AGENTS.md. Tell me how to check it. Don't commit.
+- I checked: Chrome showed the 3 px radius and a single-column transcript at 390 px with no horizontal overflow. Verified model selection, button and Enter sends, Shift+Enter, busy state, name recall, keyboard New chat, literal markup, and a readable error with Ollama stopped followed by a successful send after restart. All 13 tests passed.
+
+## 2026-12-06 — Final step 2: define the quiz request contract (VS Code Codex)
+- Branch: addon
+- First prompt: Do step 2 of docs/addon-plan.md, and only step 2. Follow AGENTS.md. Tell me how to check it. Don't commit.
+- I checked: OpenAPI lists POST /quiz with a required model and ordered messages. Fake tests verify missing and empty history, invalid roles, and that rejected requests never call Ollama. The route returns a temporary 501 for valid input until Step 3. All 18 tests passed.
+
+## 2026-12-06 — Final step 3: generate and validate five questions (VS Code Codex)
+- Branch: addon
+- First prompt: Do step 3 of docs/addon-plan.md, and only step 3. Follow AGENTS.md. Tell me how to check it. Don't commit.
+- I checked: The fake success response matched the complete five-question body and verified the selected model, ordered messages, JSON format, and non-streaming request. All 18 tests passed. The real 3B model returned sufficient_material=true with quiz=null, which the route rejected. Step 4 will address that live result.
+
+## 2026-12-06 — Final step 4: recover once from invalid quiz output (VS Code Codex)
+- Branch: addon
+- First prompt: Do step 4 of docs/addon-plan.md, and only step 4. Follow AGENTS.md. Tell me how to check it. Don't commit.
+- I checked: Reviewed and ran 37 fake-Ollama tests covering full responses, invalid JSON and fields, retry recovery and limits, insufficient material, and unavailability. The initial live prompt quizzed a greeting. The replacement prompt and bounded schema produced zero questions for a greeting and five for networking notes in a direct 3B check.
+
+## 2026-12-06 — Final step 5: connect the Generate a quiz action (VS Code Codex)
+- Branch: addon
+- First prompt: Do step 5 of docs/addon-plan.md, and only step 5. Follow AGENTS.md. Tell me how to check it. Don't commit.
+- I checked: Chrome showed the empty and offline errors. Request inspection confirmed exactly one POST with only the completed user and assistant turns, excluding the failed draft. After Ollama restarted, generation succeeded. A second successful response stayed hidden after I pressed New chat during generation. The root-page test and all 38 tests passed.
+
+## 2026-12-06 — Final step 6: build the one-question quiz and scoring flow (VS Code Codex)
+- Branch: addon
+- First prompt: Do step 6 of docs/addon-plan.md, and only step 6. Follow AGENTS.md. Tell me how to check it. Don't commit.
+- I checked: Completed five live questions in Chrome with Tab, Shift+Tab, Enter, and Space. All four choices locked after each answer, feedback explained the correct answer, and the score accurately showed 1 out of 5. Return restored focus to Generate a quiz and preserved the model, draft, and transcript. At 390 px there was no sideways scroll, choice height was 48 px, and focus was a solid 3 px outline. Reviewed plain-text rendering. All 38 tests passed.
+
+## 2026-12-06 — Final step 7: verify the whole experience (VS Code Codex)
+- Branch: addon
+- First prompt: Do step 7 of docs/addon-plan.md, and only step 7. Follow AGENTS.md. Tell me how to check it. Don't commit.
+- I checked: 38 tests ran successfully with Ollama stopped. With Ollama on, a greeting-only conversation returned the insufficient-material error and adding actual notes to the same history produced five questions. Verified the README and added a project rule based on the live model failures.
+- Lighthouse follow-up: Reran the desktop accessibility audits in Chrome. Navigation scored 100 on a fresh load. Snapshot passed all 20 applicable audits and scored 100 after I answered a quiz question and returned to chat with the conversation visible. The screenshots and JSON exports are linked from the [keyboard walkthrough](evidence/keyboard-check.md).
+
+## 2026-12-08 — Quiz review (VS Code Codex)
+- Branch: `addon` · New chat: yes
+- First prompt: Follow AGENTS.md. Make a focused quiz review patch: use existing-value CSS custom properties for each font size in static/style.css and document the tokens in docs/design.md. Update docs/product-brief.md to the approved five-question scope with one retry for invalid output. In main.py replace both deprecated min_items with min_length and reject duplicate quiz choices (including case and whitespace variants) so invalid output triggers the existing retry. Add targeted fake-Ollama regression coverage for duplicate choices and recovery. The test suite matches the prompt text, so keep it intact. Run the suite with Python 3.14 if available. Do not edit the plan or log, change dependencies, commit, push, or submit anything. Summarize exactly what you verified.
+- Follow-up: A live networking quiz asked what protocol forwards packets between networks and incorrectly keyed ARP. I gave Codex the notes that reproduced it and asked for questions grounded in stated facts, four distinct choices, and agreement between the correct index and the explanation, using the same schema and retry limit.
+- Result: The first prompt revision still produced ambiguous questions. The second revision asks for the subject of a stated fact. On the same notes, Codex checked five answer keys and explanations against the notes, including router for the forwarding question. All five answers landed in the first position in that run. Small talk returned 422 and an offline Ollama returned 503. All 41 tests passed on Python 3.14.7 with warnings treated as errors.

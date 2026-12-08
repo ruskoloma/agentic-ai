@@ -9,31 +9,49 @@
 </head>
 <body>
   <main class="chat">
-    <header class="chat-header">
-      <h1>Chat</h1>
-      <button type="button" id="new-chat">New chat</button>
-    </header>
+    <div id="chat-view">
+      <header class="chat-header">
+        <h1>Chat</h1>
+        <button type="button" id="new-chat">New chat</button>
+      </header>
 
-    <div class="model-field">
-      <label for="model">Model</label>
-      <select id="model" name="model">
-        <option value="">Select a model</option>
-      </select>
+      <div class="model-field">
+        <label for="model">Model</label>
+        <select id="model" name="model">
+          <option value="">Select a model</option>
+        </select>
+      </div>
+
+      <section class="conversation" aria-labelledby="conversation-heading">
+        <h2 id="conversation-heading">Conversation</h2>
+        <div id="messages" role="log" aria-labelledby="conversation-heading"></div>
+      </section>
+
+      <div class="actions">
+        <button type="button" id="generate-quiz">Generate a quiz</button>
+        <p id="quiz-status" class="status" role="status"></p>
+      </div>
+
+      <div class="message-field">
+        <label for="message">Message</label>
+        <textarea id="message" name="message" rows="4" placeholder="Type a message"></textarea>
+      </div>
+      <div class="actions">
+        <button type="button" id="send">Send</button>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </div>
     </div>
 
-    <section class="conversation" aria-labelledby="conversation-heading" aria-live="polite" aria-relevant="additions text">
-      <h2 id="conversation-heading">Conversation</h2>
-      <div id="messages"></div>
+    <section id="quiz" hidden aria-labelledby="quiz-heading">
+      <p id="quiz-progress"></p>
+      <h2 id="quiz-heading" tabindex="-1" aria-describedby="quiz-progress">Quiz</h2>
+      <div id="quiz-choices"></div>
+      <p id="quiz-feedback" role="status"></p>
+      <div class="actions">
+        <button type="button" id="quiz-next" hidden>Next</button>
+        <button type="button" id="quiz-return">Return to chat</button>
+      </div>
     </section>
-
-    <div class="message-field">
-      <label for="message">Message</label>
-      <textarea id="message" name="message" rows="4"></textarea>
-    </div>
-    <div class="actions">
-      <button type="button" id="send">Send</button>
-      <p id="status" role="status" aria-live="polite"></p>
-    </div>
   </main>
 </body>
 </html>
