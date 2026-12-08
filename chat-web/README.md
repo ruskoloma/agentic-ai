@@ -6,9 +6,11 @@ A FastAPI app for chatting with local Ollama models and generating a five-questi
 
 Start Ollama with `ollama serve` if it is stopped. In another terminal, run `ollama pull llama3.2:3b` if the model is missing.
 
-From the `chat-web` directory, activate your virtual environment and run:
+Python 3.13 or newer is required. From the `chat-web` directory, create and activate `.venv` before installing dependencies and starting the app. If you installed a newer version, use its executable in the first command, for example `python3.14`.
 
 ```sh
+python3.13 -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements.txt
 uvicorn main:app --reload
 ```

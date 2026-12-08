@@ -26,6 +26,14 @@ Use the warm paper and green palette from Direction A. Contrast ratios use WCAG 
 
 Use `system-ui, -apple-system, "Segoe UI", sans-serif` for controls and interface text. Use `Georgia, "Times New Roman", serif` for the brand, page title, transcript, and quiz question headings. Interface body text is 16px with 1.55 line height. Transcript text is 20px with 1.48 line height. Use 14px for labels, 22px for section headings, and a fluid page title from 43px to 77px.
 
+| Font-size token | Value | Use |
+|---|---|---|
+| `--font-size-small` | `0.875rem` | Field labels, speaker labels, and quiz progress |
+| `--font-size-body` | `1rem` | Interface body text |
+| `--font-size-transcript` | `1.25rem` | Transcript text |
+| `--font-size-section` | `1.375rem` | Section headings |
+| `--font-size-title` | `clamp(2.6875rem, 8vw, 4.8125rem)` | Fluid page title |
+
 ## Spacing and shape
 
 Use 4, 8, 12, 16, 24, 32, and 48px spacing. Center chat and quiz content in a column up to 46rem wide. Keep messages in chronological order, separated by thin rules, with a 4.5rem speaker column on wider screens. Use `--radius: 3px` for fields, buttons, and feedback boxes.
@@ -33,8 +41,8 @@ Use 4, 8, 12, 16, 24, 32, and 48px spacing. Center chat and quiz content in a co
 ## Components and states
 
 - **Messages.** Use the paper background and serif text for both roles. Label each row explicitly as “You” or “Model.” Render the user label in bold with `--text` and the model label with `--speaker`. Messages are static and have no hover, focus, or disabled state.
-- **Buttons.** Primary buttons use `--on-accent` on `--accent`, switching to `--accent-hover` on hover. Secondary buttons use `--accent` text on `--surface` with a solid `--control-border` and underline their text on hover. Keyboard focus uses a 3px `--focus` outline with a 3px offset. Disabled buttons use `--muted` text on `--surface` and a solid `--control-border`, with no hover treatment.
-- **Message input and model picker.** Use `--surface`, `--text`, and `--control-border`. Darken the border to `--text` on hover and use the shared focus outline. Disabled fields retain the control border and use muted text. Give the textarea placeholder opaque `--muted` text and keep field labels visible.
+- **Buttons.** Primary buttons use `--on-accent` on `--accent`, switching to `--accent-hover` on hover. Secondary buttons use `--accent` text on `--surface` with a solid `--control-border` and underline their text on hover. Keyboard focus uses a 3px `--focus` outline with a 3px offset. Disabled buttons use `--muted` text on `--surface`, a dashed `--control-border`, and a `not-allowed` cursor.
+- **Message input and model picker.** Use `--surface`, `--text`, and `--control-border`. Darken the border to `--text` on hover and use the shared focus outline. Disabled fields use `--muted` text on `--surface`, a dashed `--control-border`, and a `not-allowed` cursor. Give the textarea placeholder opaque `--muted` text and keep field labels visible.
 - **Errors.** Show plain-language errors in `--error-text` on `--error-bg` and announce them to assistive technology. The message is static. A retry action follows the button rules.
 - **Quiz.** Place **Generate a quiz** in a simple action row below the transcript and above the composer. Use the same centered column for the separate quiz view. Show progress, one question, four answer buttons, and a return action. Use secondary buttons before selection. After selection, label the correct answer in words and show it in `--correct-text` on `--correct-bg`. Use `--error-text` on `--error-bg` for an incorrect selection. Both states keep the control border. Lock all answers, announce the explanation, and move focus predictably through the quiz and back to chat.
 

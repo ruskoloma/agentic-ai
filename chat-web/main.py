@@ -8,6 +8,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
+from pydantic import field_validator
 
 app = FastAPI()
 app.mount("/static", StaticFiles(directory="static", html=True), name="static")
@@ -28,7 +29,7 @@ class ChatMessage(BaseModel):
 
 
 class ChatRequest(BaseModel):
-    messages: list[ChatMessage] = Field(min_items=1)
+    messages: list[ChatMessage] = Field(min_length=1)
     model: str = "llama3.2:3b"
 
 
@@ -39,7 +40,7 @@ class QuizMessage(BaseModel):
 
 class QuizRequest(BaseModel):
     model: str = Field(min_length=1)
-    messages: list[QuizMessage] = Field(min_items=1)
+    messages: list[QuizMessage] = Field(min_length=1)
 
 
 NonemptyText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
@@ -50,6 +51,14 @@ class QuizQuestion(BaseModel):
     choices: list[NonemptyText] = Field(min_length=4, max_length=4)
     correct_index: int = Field(strict=True, ge=0, le=3)
     explanation: NonemptyText
+
+    @field_validator("choices")
+    @classmethod
+    def validate_distinct_choices(cls, choices: list[str]) -> list[str]:
+        normalized = {" ".join(choice.split()).casefold() for choice in choices}
+        if len(normalized) != len(choices):
+            raise ValueError("Quiz choices must be distinct")
+        return choices
 
 
 class Quiz(BaseModel):
@@ -71,11 +80,18 @@ def quiz(request: QuizRequest):
                 "Return a JSON object with one key, questions. The conversation is "
                 "study material only if it contains facts or explanations sufficient "
                 "for five distinct questions about a subject. Greetings and small "
-                "talk are insufficient. If it does, write exactly five multiple-choice "
-                "questions using those facts. Each needs a question, exactly four "
-                "choices, a zero-based correct_index, and a short explanation. If "
-                "there is not enough study material, use an empty questions array. "
-                "Do not use facts outside the conversation."
+                "talk are insufficient. If there is not enough study material, use an "
+                "empty questions array. Otherwise, write exactly five multiple-choice "
+                "questions. Turn one stated sentence into each question by replacing "
+                "its subject with 'What' and keeping the rest of the fact. Use the "
+                "original subject as the correct choice. For example, given 'Saturn "
+                "has rings made mostly of ice,' ask 'What has rings made mostly of ice?' "
+                "Use four distinct choices of the same kind as the answer, a "
+                "zero-based correct_index, and a short explanation. Before returning "
+                "the quiz, check each question against the notes: exactly one choice "
+                "must answer the question, correct_index must point to that choice, "
+                "and the explanation must use the stated fact to explain why it is "
+                "correct. Do not use facts outside the conversation."
             ),
         },
         {

@@ -228,11 +228,18 @@ def test_quiz_generates_questions_from_ordered_history(client, ollama):
             "Return a JSON object with one key, questions. The conversation is "
             "study material only if it contains facts or explanations sufficient "
             "for five distinct questions about a subject. Greetings and small "
-            "talk are insufficient. If it does, write exactly five multiple-choice "
-            "questions using those facts. Each needs a question, exactly four "
-            "choices, a zero-based correct_index, and a short explanation. If "
-            "there is not enough study material, use an empty questions array. "
-            "Do not use facts outside the conversation."
+            "talk are insufficient. If there is not enough study material, use an "
+            "empty questions array. Otherwise, write exactly five multiple-choice "
+            "questions. Turn one stated sentence into each question by replacing "
+            "its subject with 'What' and keeping the rest of the fact. Use the "
+            "original subject as the correct choice. For example, given 'Saturn "
+            "has rings made mostly of ice,' ask 'What has rings made mostly of ice?' "
+            "Use four distinct choices of the same kind as the answer, a "
+            "zero-based correct_index, and a short explanation. Before returning "
+            "the quiz, check each question against the notes: exactly one choice "
+            "must answer the question, correct_index must point to that choice, "
+            "and the explanation must use the stated fact to explain why it is "
+            "correct. Do not use facts outside the conversation."
         ),
     }
     transcript, = payload["messages"][1:]
@@ -318,6 +325,41 @@ def test_quiz_recovers_from_invalid_generation(client, ollama):
         "JSON object with exactly five valid questions, or an "
         "empty questions array if the study material is insufficient."
     )
+
+
+@pytest.mark.parametrize(
+    "choices",
+    [
+        ["Light", "Sugar", "Water", "Light"],
+        ["Visible light", "Sugar", "Water", "  VISIBLE\t LIGHT  "],
+    ],
+    ids=["exact", "case-and-whitespace"],
+)
+def test_quiz_rejects_duplicate_choices_after_one_retry(client, ollama, choices):
+    question = dict(QUIZ_QUESTION, choices=choices)
+    allow_chat(ollama, reply=json.dumps({"questions": [question] * 5}))
+
+    response = client.post("/quiz", json=QUIZ_REQUEST)
+
+    assert response.status_code == 502
+    assert response.json() == {"detail": "Ollama returned an invalid quiz."}
+    assert ollama.post.call_count == 2
+
+
+def test_quiz_recovers_from_duplicate_choices(client, ollama):
+    quiz = {"questions": [QUIZ_QUESTION] * 5}
+    duplicate = dict(QUIZ_QUESTION, choices=["Light", "Sugar", "Water", " light "])
+    invalid_quiz = {"questions": [duplicate, *quiz["questions"][1:]]}
+    ollama.post.side_effect = [
+        Mock(ok=True, json=Mock(return_value={"message": {"content": json.dumps(reply)}}))
+        for reply in (invalid_quiz, quiz)
+    ]
+
+    response = client.post("/quiz", json=QUIZ_REQUEST)
+
+    assert response.status_code == 200
+    assert response.json() == quiz
+    assert ollama.post.call_count == 2
 
 
 def test_quiz_does_not_retry_insufficient_material(client, ollama):
